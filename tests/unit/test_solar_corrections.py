@@ -160,11 +160,13 @@ class TestAndersonAlbedo:
     """Tests for Anderson albedo calculation."""
 
     def test_high_sun_low_albedo(self):
-        """Test that high sun (elevation >= 30°) gives low albedo."""
+        """High sun gives low albedo: Anderson (1954), clear sky, 1.18 * el^-0.77."""
         albedo = SolarRadiationCorrections.calculate_anderson_albedo(
             cloud_cover=0.0, solar_elevation=60.0
         )
-        assert albedo == pytest.approx(0.03, abs=0.01)
+        assert albedo == pytest.approx(1.18 * 60.0**-0.77)  # 0.050
+        for cloud, a, b in [(0.3, 2.2, -0.97), (0.7, 0.95, -0.75), (1.0, 0.35, -0.45)]:
+            assert SolarRadiationCorrections.calculate_anderson_albedo(cloud, 45.0) == pytest.approx(a * 45.0**b)
 
     def test_low_sun_high_albedo(self):
         """Test that low sun (elevation < 30°) gives higher albedo."""

@@ -213,7 +213,8 @@ class HeatFluxCalculator:
 
         Notes
         -----
-        Formula: Jsedcond = k * (T_sediment - T_water) / thickness
+        Formula: Jsedcond = k * (T_sediment - T_water) / (thickness / 2)
+        (heat is conducted from the middle of the sediment layer, as in Ecology's rTemp and QUAL2K)
         where:
         - k = thermal conductivity in cal/(s·cm·°C)
         - thickness = sediment thickness in cm
@@ -227,7 +228,7 @@ class HeatFluxCalculator:
         temp_diff = sediment_temp - water_temp
 
         # Calculate conduction flux in cal/(cm²·s)
-        flux_per_second = k_cal * temp_diff / sediment_thickness
+        flux_per_second = k_cal * temp_diff / (sediment_thickness / 2.0)
 
         # Convert to cal/(cm²·day)
         sediment_flux = flux_per_second * SECONDS_PER_DAY
@@ -290,7 +291,8 @@ class HeatFluxCalculator:
         temp_diff = sediment_temp - water_temp
 
         # Calculate hyporheic exchange flux
-        hyporheic_flux = density_g_cm3 * specific_heat_cal * exchange_rate * temp_diff / depth_cm
+        # rho * Cp * (exchange rate) * dT in cal/(cm2 day), as Ecology's rTemp (Cp in cal/(g C))
+        hyporheic_flux = density_g_cm3 * (specific_heat_cal / 1000.0) * exchange_rate * temp_diff
 
         return hyporheic_flux
 
@@ -348,6 +350,7 @@ class HeatFluxCalculator:
         temp_diff = groundwater_temp - water_temp
 
         # Calculate groundwater flux
-        groundwater_flux = density_g_cm3 * specific_heat_cal * inflow_rate * temp_diff / depth_cm
+        # rho * Cp * (inflow rate) * dT in cal/(cm2 day), as Ecology's rTemp (Cp in cal/(g C))
+        groundwater_flux = density_g_cm3 * (specific_heat_cal / 1000.0) * inflow_rate * temp_diff
 
         return groundwater_flux

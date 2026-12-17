@@ -202,8 +202,8 @@ class TestHeatFluxProperties:
         Property: Groundwater flux proportionality
 
         For any groundwater flux calculation, the heat flux should be
-        proportional to the temperature difference and the inflow rate,
-        and inversely proportional to the water depth.
+        proportional to the temperature difference and the inflow rate, and
+        independent of the water depth (Ecology's rTemp).
 
         Validates: Requirements 6.6
         """
@@ -233,12 +233,11 @@ class TestHeatFluxProperties:
             )
             assert flux_double_inflow == pytest.approx(2 * flux, rel=1e-6)
 
-        # Verify inverse proportionality to depth
-        if abs(groundwater_temp - water_temp) > 0.01 and inflow_rate > 0.0:
-            flux_double_depth = HeatFluxCalculator.calculate_groundwater_flux(
-                water_temp, groundwater_temp, inflow_rate, 2 * water_depth
-            )
-            assert flux_double_depth == pytest.approx(flux / 2, rel=1e-6)
+        # Verify independence of depth
+        flux_double_depth = HeatFluxCalculator.calculate_groundwater_flux(
+            water_temp, groundwater_temp, inflow_rate, 2 * water_depth
+        )
+        assert flux_double_depth == pytest.approx(flux, rel=1e-9, abs=1e-12)
 
     # Feature: rtemp-python-complete, Property 13: Energy Conservation in Heat Budget
     # Validates: Requirements 6.8

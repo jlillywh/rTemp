@@ -34,6 +34,7 @@ from rtemp.constants import (
     LARGE_TIMESTEP_RESET_HOURS,
     LARGE_TIMESTEP_WARNING_HOURS,
     METERS_TO_CM,
+    W_M_C_TO_CAL_S_CM_C,
     WATER_DENSITY,
     WATER_SPECIFIC_HEAT,
     WATTS_M2_TO_CAL_CM2_DAY,
@@ -89,6 +90,7 @@ class RTempModel:
 
         self.config = config
         self.results: List[Dict] = []
+        self._pending_rates = (0.0, 0.0)
         self.diagnostics: List[Dict] = []
 
         # Type annotations for calculators (will be initialized by methods below)
@@ -214,6 +216,7 @@ class RTempModel:
         # Clear previous results
         self.results = []
         self.diagnostics = []
+        self._pending_rates = (0.0, 0.0)
 
         # Main execution loop
         previous_datetime = None
@@ -412,7 +415,13 @@ class RTempModel:
         cp_cal_g_c = WATER_SPECIFIC_HEAT / (4.184 * 1000.0)
 
         water_heat_capacity = rho_g_cm3 * cp_cal_g_c * water_depth_cm
-        sediment_heat_capacity = rho_g_cm3 * cp_cal_g_c * self.config.sediment_thickness
+        # Sediment density times heat capacity from its conductivity and diffusivity
+        # (rho*Cp = k / alpha), as in Ecology's rTemp and QUAL2K; the same as water when either
+        # is zero or negative (as Ecology's rTemp).
+        k_cal = self.config.sediment_thermal_conductivity * W_M_C_TO_CAL_S_CM_C
+        alpha = self.config.sediment_thermal_diffusivity
+        rho_cp_sediment = k_cal / alpha if (alpha > 0 and k_cal > 0) else rho_g_cm3 * cp_cal_g_c
+        sediment_heat_capacity = rho_cp_sediment * self.config.sediment_thickness
 
         # Temperature change rate = flux / heat_capacity
         # flux in cal/(cm²·day), capacity in cal/(cm²·°C), result in °C/day
@@ -427,7 +436,8 @@ class RTempModel:
             + groundwater
         ) / water_heat_capacity
 
-        sediment_temp_change_rate = -sediment_cond / sediment_heat_capacity
+        # Conduction and hyporheic exchange carry heat between sediment and water.
+        sediment_temp_change_rate = -(sediment_cond + hyporheic) / sediment_heat_capacity
 
         # Calculate timestep in days
         if previous_datetime is not None:
@@ -435,11 +445,17 @@ class RTempModel:
         else:
             timestep_days = 0.0
 
-        # Update temperatures
-        new_water_temp = previous_state.water_temperature + (water_temp_change_rate * timestep_days)
-        new_sediment_temp = previous_state.sediment_temperature + (
-            sediment_temp_change_rate * timestep_days
-        )
+        # Update temperatures by forward Euler, as Ecology's rTemp: the step from the previous
+        # data point to this one uses the rate worked out at the previous point. A gap longer
+        # than LARGE_TIMESTEP_RESET_HOURS (temperatures reset in run()) is not stepped across.
+        water_rate_prev, sediment_rate_prev = self._pending_rates
+        if previous_datetime is not None and timestep_days * 24.0 <= LARGE_TIMESTEP_RESET_HOURS:
+            new_water_temp = previous_state.water_temperature + water_rate_prev * timestep_days
+            new_sediment_temp = previous_state.sediment_temperature + sediment_rate_prev * timestep_days
+        else:
+            new_water_temp = previous_state.water_temperature
+            new_sediment_temp = previous_state.sediment_temperature
+        self._pending_rates = (water_temp_change_rate, sediment_temp_change_rate)
 
         # Enforce minimum temperature
         new_water_temp = self._enforce_minimum_temperature(new_water_temp)

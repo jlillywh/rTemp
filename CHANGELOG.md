@@ -5,6 +5,26 @@ All notable changes to the rTemp project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-17
+
+### Fixed
+
+Brought in line with Ecology's VBA rTemp. Over the 3-month validation case (8,828 steps) water
+temperature is now within 0.095 C RMSE of the VBA (0.18 C before) and sediment 0.20 C (0.55 C).
+
+- Sediment conduction is over half the sediment thickness (Hsed/2), as the VBA and QUAL2K.
+- Sediment heat capacity comes from its conductivity and diffusivity (rho*Cp = k/alpha), or
+  water's when either is zero; it was always water's.
+- Temperatures step forward by forward Euler as the VBA: the step to each point uses the rate
+  worked out at the previous point (the rate at the end of the step was used). A gap longer than
+  4 hours is not stepped across (temperatures reset, as before).
+- Hyporheic exchange now changes the sediment temperature as well as the water's.
+- Hyporheic and groundwater heat fluxes are rho*Cp*rate*dT (they were divided by depth and used a
+  heat capacity 1,000 times too large). Rates stay in cm/day.
+- Water surface reflection uses Anderson (1954) as given for QUAL2E (a*elevation^b by cloud class).
+- Validation script: reads the VBA parameter file as CSV (labels with commas gave time zone -7 and
+  turbidity 5 instead of -8 and 2) and converts its m/day exchange rates to cm/day.
+
 ## [1.1.0] - 2025-12-06
 
 ### Added

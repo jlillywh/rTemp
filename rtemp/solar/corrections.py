@@ -146,43 +146,17 @@ class SolarRadiationCorrections:
         if solar_elevation <= 0.0:
             return 0.0
 
-        # Anderson method for water surface albedo
-        # The formula accounts for:
-        # 1. Solar elevation angle (lower elevation = higher albedo)
-        # 2. Cloud cover (affects the albedo calculation)
-
-        # Calculate base albedo from solar elevation
-        # Albedo increases as elevation decreases (sun near horizon)
-        # Using empirical relationship from Anderson (1954)
-
-        # For clear sky conditions
-        # Albedo varies from ~0.03 at high sun to ~0.4 at low sun
-        if solar_elevation >= 30.0:
-            # High sun: low albedo
-            albedo_clear = 0.03
+        # Anderson (1954) as given by Brown and Barnwell (1987) for QUAL2E, the same as
+        # Ecology's rTemp: albedo = a * elevation^b, with a and b by cloud cover class.
+        if cloud_cover < 0.1:
+            a, b = 1.18, -0.77
+        elif cloud_cover < 0.5:
+            a, b = 2.2, -0.97
+        elif cloud_cover < 0.9:
+            a, b = 0.95, -0.75
         else:
-            # Low sun: albedo increases
-            # Empirical formula: albedo increases as 1/sin(elevation)
-            elevation_rad = solar_elevation * (math.pi / 180.0)
-            sin_elevation = math.sin(elevation_rad)
-
-            # Prevent division by very small numbers
-            if sin_elevation < 0.01:
-                sin_elevation = 0.01
-
-            # Calculate albedo with empirical coefficients
-            # This gives albedo ranging from ~0.03 to ~0.4
-            albedo_clear = 0.03 + 0.37 * (1.0 - sin_elevation) ** 2
-
-        # Adjust for cloud cover
-        # Clouds tend to reduce the variation in albedo
-        # Under overcast conditions, albedo is more uniform (~0.05-0.08)
-        albedo_overcast = 0.06
-
-        # Blend clear-sky and overcast albedo based on cloud cover
-        albedo: float = albedo_clear * (1.0 - cloud_cover) + albedo_overcast * cloud_cover
-
-        # Ensure albedo is in valid range
+            a, b = 0.35, -0.45
+        albedo: float = a * solar_elevation**b
         albedo = max(0.0, min(1.0, albedo))
 
         return albedo

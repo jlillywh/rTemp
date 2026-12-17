@@ -267,7 +267,7 @@ class TestHyporheicExchange:
         assert flux == 0.0
 
     def test_hyporheic_exchange_depth_effect(self):
-        """Test that deeper water reduces hyporheic exchange flux."""
+        """Hyporheic heat flux per unit area does not depend on depth (Ecology's rTemp)."""
         water_temp = 15.0
         sediment_temp = 20.0
         exchange_rate = 10.0
@@ -279,8 +279,10 @@ class TestHyporheicExchange:
             water_temp, sediment_temp, exchange_rate, 2.0
         )
 
-        # Deeper water should reduce flux per unit area
-        assert abs(flux_shallow) > abs(flux_deep)
+        # rho * Cp * rate * dT: the same per unit area at any depth (depth enters the
+        # temperature change through the water's heat capacity)
+        assert flux_shallow == pytest.approx(flux_deep)
+        assert flux_shallow == pytest.approx(1.000478 * exchange_rate * (sediment_temp - water_temp), rel=1e-6)
 
 
 class TestGroundwaterFlux:
@@ -329,7 +331,7 @@ class TestGroundwaterFlux:
         assert flux == 0.0
 
     def test_groundwater_flux_depth_effect(self):
-        """Test that deeper water reduces groundwater flux."""
+        """Groundwater heat flux per unit area does not depend on depth (Ecology's rTemp)."""
         water_temp = 15.0
         groundwater_temp = 20.0
         inflow_rate = 5.0
@@ -341,8 +343,9 @@ class TestGroundwaterFlux:
             water_temp, groundwater_temp, inflow_rate, 2.0
         )
 
-        # Deeper water should reduce flux per unit area
-        assert abs(flux_shallow) > abs(flux_deep)
+        # rho * Cp * inflow * dT: the same per unit area at any depth
+        assert flux_shallow == pytest.approx(flux_deep)
+        assert flux_shallow == pytest.approx(1.000478 * inflow_rate * (groundwater_temp - water_temp), rel=1e-6)
 
     def test_groundwater_flux_inflow_rate_effect(self):
         """Test that higher inflow rate increases groundwater flux."""

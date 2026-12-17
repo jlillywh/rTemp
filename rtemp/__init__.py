@@ -6,7 +6,7 @@ which calculates response temperature of water bodies based on meteorological
 inputs and site characteristics using a heat budget approach.
 """
 
-__version__ = "1.0.0"
+__version__ = "1.2.0"
 __author__ = "rTemp Development Team"
 
 from rtemp.config import MeteorologicalData, ModelConfiguration, ModelState

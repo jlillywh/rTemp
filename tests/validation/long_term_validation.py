@@ -26,12 +26,15 @@ def parse_vba_params(filepath):
 
     params = {}
 
-    with open(filepath, "r") as f:
-        lines = f.readlines()
+    import csv
+
+    # Read as CSV: several labels contain commas inside quotes (e.g. the time zone,
+    # "(PST= -8, MST= -7, ...)"), which a plain split would take as the value.
+    with open(filepath, "r", encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.reader(f))
 
     # Skip header lines and parse parameters
-    for line in lines[2:]:  # Skip first 2 lines
-        parts = line.strip().split(",")
+    for parts in rows[2:]:  # Skip first 2 lines
         if len(parts) >= 2 and parts[1]:
             key = parts[0].strip()
             value = parts[1].strip()
@@ -62,7 +65,8 @@ def parse_vba_params(filepath):
             elif "groundwater temperature" in key.lower():
                 params["groundwater_temperature"] = extract_number(value)
             elif "groundwater inflow" in key.lower():
-                params["groundwater_inflow"] = extract_number(value)
+                # m/day in Ecology's workbook, cm/day in rTemp
+                params["groundwater_inflow"] = extract_number(value) * 100.0
             elif "sediment thermal conductivity" in key.lower():
                 params["sediment_thermal_conductivity"] = extract_number(value)
             elif "sediment thermal diffusivity" in key.lower():
@@ -70,7 +74,8 @@ def parse_vba_params(filepath):
             elif "sediment thermal thickness" in key.lower():
                 params["sediment_thickness"] = extract_number(value)
             elif "hyporheic exchange" in key.lower():
-                params["hyporheic_exchange_rate"] = extract_number(value)
+                # m/day in Ecology's workbook, cm/day in rTemp
+                params["hyporheic_exchange_rate"] = extract_number(value) * 100.0
             elif "solar shortwave radiation model" in key.lower():
                 params["solar_method"] = value
             elif "bras atmospheric turbidity" in key.lower():

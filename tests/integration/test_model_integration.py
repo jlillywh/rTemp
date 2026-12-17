@@ -686,11 +686,13 @@ class TestEdgeCaseIntegration:
             water_depth=0.1,  # 10 cm
         )
 
-        # Create hourly data
+        # 15-minute data: 10 cm of water under a July sun warms ~5 C an hour, at the stability
+        # limit for hourly steps (Ecology's guidance is to use shorter steps for shallow water)
         start_date = datetime(2024, 7, 15, 0, 0)
         met_data = []
-        for hour in range(24):
-            dt = start_date + timedelta(hours=hour)
+        for step in range(96):
+            hour = step / 4.0
+            dt = start_date + timedelta(minutes=15 * step)
             temp_variation = 10.0 * (1 - abs(hour - 15) / 12.0)
             air_temp = 15.0 + temp_variation
 
@@ -711,7 +713,7 @@ class TestEdgeCaseIntegration:
         results = model.run(met_df)
 
         # Verify execution
-        assert len(results) == 24
+        assert len(results) == 96
         assert not results["water_temperature"].isna().any()
         # Shallow water should respond more quickly to forcing
         temp_range = results["water_temperature"].max() - results["water_temperature"].min()

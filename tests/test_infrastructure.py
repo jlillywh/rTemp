@@ -9,7 +9,7 @@ def test_import_rtemp():
     """Test that the rtemp package can be imported."""
     import rtemp
 
-    assert rtemp.__version__ == "1.0.0"
+    assert rtemp.__version__ == "1.2.0"
 
 
 def test_import_main_classes():
